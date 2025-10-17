@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verificador SII - Web Scraper</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="header-content">
+      <h1 class="header-title">Verificador SII - Análisis de Rubros</h1>
+      <div class="connection-status">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-text" id="statusText">Conectando...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="container">
+    <!-- Paso 1: Upload -->
+    <section class="step" id="step1">
+      <div class="card">
+        <h2 class="card-title">Paso 1: Cargar Archivo</h2>
+
+        <!-- Zona de drag & drop -->
+        <div class="upload-zone" id="uploadZone">
+          <div class="upload-icon">📁</div>
+          <p class="upload-text">Arrastra tu archivo aquí o haz clic para seleccionar</p>
+          <p class="upload-hint">Formatos permitidos: CSV, Excel (.xlsx, .xls)</p>
+          <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" hidden>
+        </div>
+
+        <!-- Info del archivo seleccionado -->
+        <div class="file-info" id="fileInfo" style="display: none;">
+          <div class="file-details">
+            <span class="file-icon">📄</span>
+            <div class="file-text">
+              <p class="file-name" id="fileName"></p>
+              <p class="file-size" id="fileSize"></p>
+            </div>
+            <button class="btn-remove" id="btnRemove">✕</button>
+          </div>
+        </div>
+
+        <!-- Info box -->
+        <div class="info-box">
+          <h3 class="info-title">📋 Formato esperado del archivo:</h3>
+          <ul class="info-list">
+            <li><strong>Columna 1:</strong> RUT</li>
+            <li><strong>Columna 2:</strong> Razón Social Esperada</li>
+            <li><strong>Columna 3:</strong> Rubro Esperado</li>
+            <li><strong>Columna 4:</strong> Libro (opcional)</li>
+          </ul>
+          <p class="info-note">💡 Los RUTs pueden repetirse para diferentes rubros esperados</p>
+        </div>
+
+        <!-- Botón para continuar -->
+        <button class="btn btn-primary" id="btnContinue" disabled>Continuar a Configuración</button>
+      </div>
+    </section>
+
+    <!-- Paso 2: Configuración -->
+    <section class="step" id="step2" style="display: none;">
+      <div class="card">
+        <h2 class="card-title">Paso 2: Configuración</h2>
+
+        <div class="config-section">
+          <h3 class="config-label">Selecciona el modo de ejecución:</h3>
+
+          <div class="radio-group">
+            <label class="radio-option">
+              <input type="radio" name="executionMode" value="first" checked>
+              <div class="radio-content">
+                <span class="radio-title">Primera ejecución</span>
+                <span class="radio-description">Procesar todos los RUTs desde el principio</span>
+              </div>
+            </label>
+
+            <label class="radio-option">
+              <input type="radio" name="executionMode" value="continue">
+              <div class="radio-content">
+                <span class="radio-title">Continuar desde última</span>
+                <span class="radio-description">Reanudar el proceso desde donde quedó</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="button-group">
+          <button class="btn btn-secondary" id="btnBack1">← Volver</button>
+          <button class="btn btn-primary" id="btnStart">Iniciar Proceso</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Paso 3: Procesamiento -->
+    <section class="step" id="step3" style="display: none;">
+      <div class="card">
+        <h2 class="card-title">Paso 3: Procesamiento en Curso</h2>
+
+        <!-- Barra de progreso -->
+        <div class="progress-section">
+          <div class="progress-header">
+            <span class="progress-label">Progreso</span>
+            <span class="progress-percentage" id="progressPercentage">0%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+          </div>
+          <div class="progress-info">
+            <span id="progressCounter">0 / 0 RUTs procesados</span>
+          </div>
+        </div>
+
+        <!-- Info del RUT actual -->
+        <div class="current-rut" id="currentRutInfo" style="display: none;">
+          <h3 class="current-rut-title">Procesando actualmente:</h3>
+          <div class="current-rut-details">
+            <p><strong>RUT:</strong> <span id="currentRUT">-</span></p>
+            <p><strong>Razón Social:</strong> <span id="currentRazonSocial">-</span></p>
+          </div>
+        </div>
+
+        <!-- Área de logs -->
+        <div class="logs-section">
+          <div class="logs-header">
+            <h3 class="logs-title">Registro de actividad</h3>
+            <button class="btn-clear-logs" id="btnClearLogs">Limpiar</button>
+          </div>
+          <div class="logs-container" id="logsContainer">
+            <p class="log-entry">Esperando inicio del proceso...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Paso 4: Resultados -->
+    <section class="step" id="step4" style="display: none;">
+      <div class="card">
+        <h2 class="card-title">Paso 4: Proceso Completado</h2>
+
+        <div class="success-message">
+          <div class="success-icon">✅</div>
+          <h3 class="success-title">¡Proceso completado exitosamente!</h3>
+          <p class="success-text">Los resultados se han generado correctamente.</p>
+        </div>
+
+        <div class="button-group">
+          <button class="btn btn-success" id="btnDownload">
+            <span>📥</span> Descargar Resultados (Excel)
+          </button>
+          <button class="btn btn-secondary" id="btnNewProcess">
+            <span>🔄</span> Procesar Nuevo Archivo
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal de Captcha -->
+  <div class="modal-overlay" id="modalOverlay" style="display: none;">
+    <div class="modal">
+      <h2 class="modal-title">Verificación de Captcha SII</h2>
+
+      <div class="captcha-image-container">
+        <img id="captchaImage" src="" alt="Captcha SII" class="captcha-image">
+      </div>
+
+      <div class="captcha-input-group">
+        <label for="captchaInput" class="captcha-label">Ingresa el código del captcha:</label>
+        <input
+          type="text"
+          id="captchaInput"
+          class="captcha-input"
+          placeholder="Código captcha"
+          autocomplete="off"
+          maxlength="10">
+      </div>
+
+      <button class="btn btn-primary btn-full" id="btnSubmitCaptcha">Enviar Código</button>
+
+      <p class="captcha-note">💡 Ingresa el código exactamente como lo ves en la imagen</p>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
